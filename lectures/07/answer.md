@@ -4,33 +4,106 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行：Plan: 36 to add, 0 to change, 0 to destroy.
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
-```text
+# aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
 
-```
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+            }
+        }
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
+- STEP 4 の apply の最後の行：Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
+- STEP 4 の `cloudfront_distribution_id`："EAKWR4LZ4TZ6S"
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：curl -i -X POST "$(terraform output -raw chat_api_endpoint)" \
+  -H 'Content-Type: application/json' \
+  -d '{"message":"hello","conversationHistory":[]}'
+HTTP/2 401
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
-
-```text
-
-```
-
-- 気づき・疑問：
+aws logs tail "/aws/lambda/$(ter          aws logs tail "/aws/lambda/$(terraform output -raw chat_lambda_function_name)" --since 10m \
+  --filter-pattern '?"Using model" ?"Bedrock response" ?REPORT'
+2026-12-06T13:56:52.287000+00:00 2026/12/06/[$LATEST]0895bb14b717466c919106870f2251e0 Using model: us.amazon.nova-lite-v1:0
+2026-12-06T13:56:53.427000+00:00 2026/12/06/[$LATEST]0895bb14b717466c919106870f2251e0 Bedrock response: {"output": {"message": {"content": [{"text": "はい、難しいこともありますよね。何か特定のことで困っていることがあれば、できる限りお手伝いしますので、ぜひ教えてください。たとえば、数学の問題、言語の翻訳、歴史の質問、技術的なサポートなど、どんなことでも構いません。具体的な内容を教えていただければ、もっと効果的にお手伝いできると思います。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 4, "outputTokens": 84, "totalTokens": 88, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-06T13:56:53.447000+00:00 2026/12/06/[$LATEST]0895bb14b717466c919106870f2251e0 REPORT RequestId: 3d552fa0-2303-45fc-bda2-47c1986ef820    Duration: 3166.15 ms    Billed Duration: 3679 ms        Memory Size: 128 MB Max Memory Used: 90 MB  Init Duration: 512.44 ms
+(aie2026-exercises)
+- 気づき・疑問：Lambda のログで、使用したモデル名と Bedrock が返した回答を確認できた。今回は Lambda の初期化に約 512 ms かかった。続けてもう一度チャットを送ると、初期化時間や実行時間はどう変わるのか。
 
 ## 宿題
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
+- どこまで進んだか：基礎 
 - やったこと：
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+###動作
+2026年12月6日 22時56分52秒（日本時間）に、Lambda が us.amazon.nova-lite-v1:0 を呼び出し、翌秒に Bedrock から回答を受け取った。トークン数は入力4、出力84、合計88だった。Lambda の実行時間は 3,166.15 ms、初期化時間は 512.44 ms、課金対象時間は 3,679 ms だった。
+- AI ツールを使った箇所と、自分で確かめた範囲：ほぼ全てAIツールを使いましたが、ターミナルのどこの情報を抜粋しているかは確認しました。
+
+### 構成
+
+| 役割 | 対応するリソース |
+|---|---|
+| 画面ファイルの保存と配信 | Amazon S3 に保存し、Amazon CloudFront で配信する。 |
+| 利用者の登録・認証 | Amazon Cognito のユーザープールとアプリクライアントを使用する。 |
+| チャットの受付 | Amazon API Gateway がリクエストを受け付ける。 |
+| 質問の処理 | Lambda 関数 `simplechat-chat` が質問を受け取り、Amazon Bedrock を呼び出す。 |
+| 回答の生成 | Amazon Bedrock の Amazon Nova Lite が回答を生成する。 |
+| ログの記録 | Amazon CloudWatch Logs に、使用モデル、応答、トークン数、Lambda の実行時間が記録される。 |
+
+### 月額試算
+
+利用者100人が1日10回、月20日質問すると仮定した。月間の質問数は20,000回となる。1回あたりの利用量には、今回のログで確認した入力4トークン、出力84トークンを用いた。
+
+| 内訳 | 月間トークン数 | 100万トークンあたりの単価 | 月額 |
+|---|---:|---:|---:|
+| 入力 | 80,000 | 0.06 USD | 0.0048 USD |
+| 出力 | 1,680,000 | 0.24 USD | 0.4032 USD |
+| 合計 | 1,760,000 | — | 0.4080 USD |
+
+以上より、無料利用枠を適用する前の推論料金は月額約0.41 USDと試算した。今回は短い質問1回分を基準にしており、会話を続けて履歴が入力に含まれると、1回あたりの入力トークン数は増える。Lambda、API Gateway、CloudFront、S3、CloudWatch Logs の料金は別途発生し得る。
+
+- 気づき・疑問：何をするのにもお金がかかるんだと思いました。ちょっと理解が追いついていないため、また時間を取ってやりたいです。
 
 ### 実装 の記録
 
@@ -74,6 +147,6 @@
 <!-- 宿題まで書き終え、もう AWS を使わないと決めたときに片付けて、この欄を書いて push します。
      期限を過ぎても発展を続ける場合は「後で行う」を選んで予定の時期を書き、片付けたらこの欄を書き直して push します。 -->
 
-- 片付けの状況：済 / 後で行う（予定の時期：　　）
+- 片付けの状況：後で行う（予定の時期：年末年始　　）
 - `terraform destroy` の最後の行：
 - state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：
